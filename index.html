@@ -826,7 +826,7 @@ input[type=range]{flex:1;accent-color:var(--gold);cursor:pointer;}
     <div class="sign-eye">Personal Command Center</div>
     <div class="sign-title">Pilot<em>OS</em></div>
     <div class="sign-sub">Your personal operating system.<br>One mode for life. One for your mission.</div>
-    <div style="font-family:'Courier Prime',monospace;font-size:.55rem;letter-spacing:.1em;color:var(--text3);margin-top:8px">v1.0.1</div>
+    <div style="font-family:'Courier Prime',monospace;font-size:.55rem;letter-spacing:.1em;color:var(--text3);margin-top:8px">v1.0.2</div>
 
     <div class="sign-mode-row" id="signin-modes">
       <button class="mchip on-p" onclick="setSigninMode('personal')">⚙ Personal</button>
@@ -835,9 +835,10 @@ input[type=range]{flex:1;accent-color:var(--gold);cursor:pointer;}
 
     <div class="config-box">
       <label class="cfg-lbl">Google OAuth Client ID <span style="opacity:.5">(for Calendar & Drive)</span></label>
-      <input class="field" id="cid" type="text" placeholder="xxxxx.apps.googleusercontent.com" style="margin-bottom:0" value="448041424996-2vic2pmji4vgirla5nla713egnosvgia.apps.googleusercontent.com">
+      <input class="field" id="cid" type="text" placeholder="xxxxx.apps.googleusercontent.com" style="margin-bottom:0">
       <div class="cfg-hint">
         No Client ID yet? <a href="#" onclick="openModal('setup-modal');return false">See the 3-min setup guide →</a><br>
+        If reusing an existing Client ID, add <code id="current-origin" style="font-family:'Courier Prime',monospace;font-size:.75rem"></code> to Authorised JS origins.<br>
         Or launch <strong style="color:var(--gold2)">Demo Mode</strong> to explore the full app first.
       </div>
     </div>
@@ -863,9 +864,9 @@ input[type=range]{flex:1;accent-color:var(--gold);cursor:pointer;}
     <div class="sguide">
       <div class="sstep"><div class="snum">1</div><div class="stxt2">Go to <a href="https://console.cloud.google.com" target="_blank">console.cloud.google.com</a> and create a new project named <code>PilotOS</code>.</div></div>
       <div class="sstep"><div class="snum">2</div><div class="stxt2">Enable <code>Google Calendar API</code> and <code>Google Drive API</code> under APIs &amp; Services → Library.</div></div>
-      <div class="sstep"><div class="snum">3</div><div class="stxt2">Go to <strong>OAuth Consent Screen</strong> → External. Add app name "LifePilot", your email, add scopes <code>calendar</code> and <code>drive.file</code>. Add yourself as test user.</div></div>
-      <div class="sstep"><div class="snum">4</div><div class="stxt2">Go to <strong>Credentials → Create → OAuth 2.0 Client ID</strong>. Choose <code>Web application</code>. Add your file URL (or <code>http://localhost</code>) to Authorised JS origins. Copy the <strong>Client ID</strong>.</div></div>
-      <div class="sstep"><div class="snum">5</div><div class="stxt2">Paste the Client ID into LifePilot's login screen and click Sign in. Done ✅</div></div>
+      <div class="sstep"><div class="snum">3</div><div class="stxt2">Go to <strong>OAuth Consent Screen</strong> → External. Add app name "PilotOS", your email, add scopes <code>calendar</code> and <code>drive.file</code>. Add yourself as test user.</div></div>
+      <div class="sstep"><div class="snum">4</div><div class="stxt2">Go to <strong>Credentials → Create → OAuth 2.0 Client ID</strong>. Choose <code>Web application</code>. Add your deployed URL (e.g. <code id='guide-origin'></code>) to Authorised JS origins. Copy the <strong>Client ID</strong>.</div></div>
+      <div class="sstep"><div class="snum">5</div><div class="stxt2">Paste the Client ID into PilotOS's login screen and click Sign in. Done ✅</div></div>
     </div>
     <div class="mfoot"><button class="btn btn-ghost btn-sm" onclick="closeModal('setup-modal')">Close</button></div>
   </div>
@@ -908,7 +909,7 @@ input[type=range]{flex:1;accent-color:var(--gold);cursor:pointer;}
       <button class="nbtn" data-pg="calendar" onclick="go('calendar')"><span class="nicon">📅</span>Calendar</button>
       <button class="nbtn" data-pg="backup" onclick="go('backup')"><span class="nicon">☁️</span>Backup</button>
 
-      <div class="sfooter">LifePilot <span id="app-version">v1.0.1</span></div>
+      <div class="sfooter">PilotOS <span id="app-version">v1.0.2</span></div>
     </nav>
 
     <div class="main">
@@ -1121,11 +1122,11 @@ input[type=range]{flex:1;accent-color:var(--gold);cursor:pointer;}
           <div class="bkact" onclick="exportJSON()"><div class="bkicon">📤</div><div class="bktitle">Export Local JSON</div><div class="bkdesc">Download a backup file directly to your device.</div></div>
           <div class="bkact" onclick="document.getElementById('import-f').click()">
             <div class="bkicon">📥</div><div class="bktitle">Import JSON</div>
-            <div class="bkdesc">Restore from a previously exported LifePilot backup file.</div>
+            <div class="bkdesc">Restore from a previously exported PilotOS backup file.</div>
             <input type="file" id="import-f" accept=".json" style="display:none" onchange="importJSON(event)">
           </div>
         </div>
-        <div class="card"><div class="card-hd"><div class="ctitle">Activity Log</div></div><div class="logarea" id="bklog"><span class="ll info">— LifePilot Backup Ready —</span></div></div>
+        <div class="card"><div class="card-hd"><div class="ctitle">Activity Log</div></div><div class="logarea" id="bklog"><span class="ll info">— PilotOS Backup Ready —</span></div></div>
       </div>
 
     </div><!-- /main -->
@@ -1377,8 +1378,10 @@ window.addEventListener('DOMContentLoaded', () => {
   // Journal prompt
   document.getElementById('j-prompt').textContent = PROMPTS[0];
   // Show current origin so user knows what to add to Google Cloud Console
-  const originEl = document.getElementById('current-origin');
-  if(originEl) originEl.textContent = location.origin;
+  ['current-origin','guide-origin'].forEach(id=>{
+    const el = document.getElementById(id);
+    if(el) el.textContent = location.origin;
+  });
 
   if (sessionStorage.getItem('pos_demo')){
     demoLaunch();
@@ -1687,11 +1690,11 @@ function updateModeLabel(){
   const lbl = document.getElementById('mode-label');
   if(!lbl) return;
   if(S.mode==='personal'){
-    lbl.textContent='⚙ Personal';
+    lbl.textContent = (S.settings.mode1Icon||'⚙') + ' ' + (S.settings.mode1Label||'Life');
     lbl.style.background='rgba(184,146,42,0.15)';
     lbl.style.color='var(--gold2)';
   } else {
-    lbl.textContent='<span id="mt-v-label">◈ Custom</span>';
+    lbl.textContent = (S.settings.mode2Icon||'◈') + ' ' + (S.settings.mode2Label||'Custom');
     lbl.style.background='rgba(192,192,212,0.1)';
     lbl.style.color='var(--gold2)';
   }
@@ -1730,9 +1733,7 @@ function restoreWorkspaceUI(){
     ? (S.settings.mode2Label||'Custom') + ' — single most important move today'
     : (S.settings.mode1Label||'Life') + ' — single most important life move today';
   // Lever placeholder
-  if(lev) lev.placeholder = S.mode==='mode2'
-    'What is the one thing that, if done today, makes everything else easier or unnecessary?';
-    : 'e.g. Book Sunday recovery block and protect it…';
+  if(lev) lev.placeholder = 'What is the one thing that, if done today, makes everything else easier or unnecessary?';
   // Energy
   renderEnergy(w.energy);
 }
