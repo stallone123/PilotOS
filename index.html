@@ -826,7 +826,7 @@ input[type=range]{flex:1;accent-color:var(--gold);cursor:pointer;}
     <div class="sign-eye">Personal Command Center</div>
     <div class="sign-title">Pilot<em>OS</em></div>
     <div class="sign-sub">Your personal operating system.<br>One mode for life. One for your mission.</div>
-    <div style="font-family:'Courier Prime',monospace;font-size:.55rem;letter-spacing:.1em;color:var(--text3);margin-top:8px">v1.0.0</div>
+    <div style="font-family:'Courier Prime',monospace;font-size:.55rem;letter-spacing:.1em;color:var(--text3);margin-top:8px">v1.0.1</div>
 
     <div class="sign-mode-row" id="signin-modes">
       <button class="mchip on-p" onclick="setSigninMode('personal')">⚙ Personal</button>
@@ -908,7 +908,7 @@ input[type=range]{flex:1;accent-color:var(--gold);cursor:pointer;}
       <button class="nbtn" data-pg="calendar" onclick="go('calendar')"><span class="nicon">📅</span>Calendar</button>
       <button class="nbtn" data-pg="backup" onclick="go('backup')"><span class="nicon">☁️</span>Backup</button>
 
-      <div class="sfooter">LifePilot <span id="app-version">v1.0.0</span></div>
+      <div class="sfooter">LifePilot <span id="app-version">v1.0.1</span></div>
     </nav>
 
     <div class="main">
@@ -1346,7 +1346,7 @@ const PROMPTS = [
   'What would your future self tell you about this season?',
   'What fear is masquerading as a practical concern right now?',
   'Where did you lead well today? Where did you fall short?',
-  'What do your children need from you this week that only you can give?',
+  'What do the people closest to you need from you this week?',
   'If your biggest project succeeds completely, what does that enable?',
   'What are you tolerating that you should address or release?',
   'Who deserves more of your attention? What\'s one small act?',
@@ -1376,6 +1376,9 @@ window.addEventListener('DOMContentLoaded', () => {
 
   // Journal prompt
   document.getElementById('j-prompt').textContent = PROMPTS[0];
+  // Show current origin so user knows what to add to Google Cloud Console
+  const originEl = document.getElementById('current-origin');
+  if(originEl) originEl.textContent = location.origin;
 
   if (sessionStorage.getItem('pos_demo')){
     demoLaunch();
@@ -1749,6 +1752,7 @@ function signInGoogle(){
   if(!cid){toast('Enter your Google Client ID, or use Demo Mode.','err');return;}
   S.settings.clientId = cid;
   save();
+  toast('Connecting to Google…','ok');
   loadGSI(()=> initAndSignIn(cid));
 }
 
@@ -1781,13 +1785,16 @@ function initAndSignIn(cid){
 }
 
 function onAuthError(err){
-  console.error('Auth error:', err);
+  console.error('[PilotOS] Auth error:', err);
   if(err.type === 'popup_closed'){
     toast('Sign-in cancelled. Try again.','err');
   } else if(err.type === 'popup_failed_to_open'){
-    toast('Popup blocked. Please allow popups for this site.','err');
+    toast('Popup blocked — allow popups for this site and retry.','err');
+  } else if(err.type === 'access_denied' || err.type === 'unauthorized_client'){
+    toast('OAuth error: this site\'s URL may not be authorised in your Google Cloud Console.','err');
   } else {
     toast('Google error: ' + (err.message || err.type || 'Unknown'), 'err');
+    console.warn('[PilotOS] Add '+location.origin+' to Authorised JavaScript origins in Google Cloud Console.');
   }
 }
 
@@ -1823,13 +1830,17 @@ function refreshToken(){
 }
 
 function demoLaunch(){
-  demo = true;
-  sessionStorage.setItem('pos_demo','1');
-  // Ensure clean workspace state before seeding
-  if(!S.personal) S.personal = newWorkspace(false);
-  if(!S.mode2)     S.mode2     = newWorkspace(true);
-  seedDemo();
-  launchApp(true);
+  try{
+    demo = true;
+    sessionStorage.setItem('pos_demo','1');
+    if(!S.personal) S.personal = newWorkspace(false);
+    if(!S.mode2)    S.mode2    = newWorkspace(true);
+    seedDemo();
+    launchApp(true);
+  }catch(e){
+    console.error('[PilotOS] demoLaunch error:',e);
+    toast('Demo failed to load: '+e.message,'err');
+  }
 }
 
 function launchApp(isDemo){
@@ -1837,7 +1848,7 @@ function launchApp(isDemo){
   document.getElementById('signin').style.display='none';
   document.getElementById('app').style.display='block';
 
-  const name = isDemo?'John':(S.settings.userName||'Pilot');
+  const name = isDemo?'Demo User':(S.settings.userName||'Pilot');
   document.getElementById('gname').textContent = name;
   document.getElementById('tname').textContent  = name;
   document.getElementById('tname').style.display='block';
